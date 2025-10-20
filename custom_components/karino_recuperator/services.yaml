@@ -1,0 +1,78 @@
+reset_filter:
+  name: Reset Filter
+  description: Reset the filter status indicator
+  fields:
+    entity_id:
+      name: Entity
+      description: Karino Recuperator entity
+      required: true
+      selector:
+        entity:
+          domain: switch
+
+set_bypass_position:
+  name: Set Bypass Position
+  description: Set the bypass position percentage (0-100%)
+  fields:
+    entity_id:
+      name: Entity
+      description: Karino Recuperator entity
+      required: true
+      selector:
+        entity:
+          domain: switch
+    position:
+      name: Position
+      description: Bypass position percentage (0-100%)
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+
+set_fan_speed:
+  name: Set Fan Speed
+  description: Set the fan speed percentage (0-100%)
+  fields:
+    entity_id:
+      name: Entity
+      description: Karino Recuperator fan entity
+      required: true
+      selector:
+        entity:
+          domain: fan
+    speed:
+      name: Speed
+      description: Fan speed percentage (0-100%)
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+
+set_operation_mode:
+  name: Set Operation Mode
+  description: Set the operation mode
+  fields:
+    entity_id:
+      name: Entity
+      description: Karino Recuperator entity
+      required: true
+      selector:
+        entity:
+          domain: climate
+    mode:
+      name: Mode
+      description: Operation mode
+      required: true
+      selector:
+        select:
+          options:
+            - "off"
+            - "auto"
+            - "manual"
+            - "boost"
+            - "night"
+            - "away"

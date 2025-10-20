@@ -1,0 +1,12 @@
+{
+  "domain": "karino_recuperator",
+  "name": "Karino Recuperator",
+  "version": "1.0.0",
+  "documentation": "https://github.com/your-repo/karino-recuperator",
+  "issue_tracker": "https://github.com/your-repo/karino-recuperator/issues",
+  "dependencies": [],
+  "codeowners": ["@your-username"],
+  "requirements": ["pymodbus>=3.0.0"],
+  "config_flow": true,
+  "iot_class": "local_polling"
+}
