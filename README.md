@@ -1,5 +1,7 @@
 # Karino Recuperator Integration for Home Assistant
 
+> This is the maintained continuation of [dpytka/karino-ha](https://github.com/dpytka/karino-ha), which is no longer developed. Thanks to the original author for the initial version.
+
 This integration allows you to control and monitor your Karino Recuperator (heat recovery ventilation system) through Home Assistant using the Modbus TCP protocol.
 
 ## Features
@@ -18,7 +20,7 @@ This integration allows you to control and monitor your Karino Recuperator (heat
 1. Open HACS in Home Assistant
 2. Go to Integrations
 3. Click the three dots menu and select "Custom repositories"
-4. Add this repository URL: `https://github.com/your-username/karino-recuperator`
+4. Add this repository URL: `https://github.com/xtronets/karino-ha`
 5. Select "Integration" as the category
 6. Click "Add"
 7. Go to Integrations in Home Assistant

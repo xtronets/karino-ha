@@ -1,12 +1,16 @@
 {
   "domain": "karino_recuperator",
   "name": "Karino Recuperator",
-  "version": "1.0.0",
-  "documentation": "https://github.com/your-repo/karino-recuperator",
-  "issue_tracker": "https://github.com/your-repo/karino-recuperator/issues",
+  "version": "1.1.0",
+  "documentation": "https://github.com/xtronets/karino-ha",
+  "issue_tracker": "https://github.com/xtronets/karino-ha/issues",
   "dependencies": [],
-  "codeowners": ["@your-username"],
-  "requirements": ["pymodbus>=3.0.0"],
+  "codeowners": [
+    "@xtronets"
+  ],
+  "requirements": [
+    "pymodbus>=3.0.0"
+  ],
   "config_flow": true,
   "iot_class": "local_polling"
 }
