@@ -1,10 +1,15 @@
 """Modbus communication for Karino Recuperator."""
 
 import asyncio
+import inspect
 import logging
 from typing import Any, Dict, Optional
 
-from pymodbus.client import AsyncModbusTCPClient
+# pymodbus 3.x renamed AsyncModbusTCPClient -> AsyncModbusTcpClient
+try:
+    from pymodbus.client import AsyncModbusTcpClient
+except ImportError:  # very old pymodbus
+    from pymodbus.client import AsyncModbusTCPClient as AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
 from .const import (
@@ -14,6 +19,21 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _unit_kwarg(method) -> str:
+    """Return the keyword pymodbus uses for the unit id.
+
+    pymodbus >= 3.10 uses ``device_id``, 3.0-3.9 ``slave``, 2.x ``unit``.
+    """
+    try:
+        params = inspect.signature(method).parameters
+    except (TypeError, ValueError):
+        return "device_id"
+    for name in ("device_id", "slave", "unit"):
+        if name in params:
+            return name
+    return "device_id"
 
 
 class KarinoModbusClient:
@@ -29,24 +49,28 @@ class KarinoModbusClient:
         self.host = host
         self.port = port
         self.slave = slave
-        self.client: Optional[AsyncModbusTCPClient] = None
+        self.client: Optional[AsyncModbusTcpClient] = None
+        self._unit_key: str = "device_id"
         self._lock = asyncio.Lock()
+
+    def _unit(self) -> Dict[str, int]:
+        return {self._unit_key: self.slave}
 
     async def connect(self) -> bool:
         """Connect to the Modbus device."""
         try:
-            self.client = AsyncModbusTCPClient(
+            self.client = AsyncModbusTcpClient(
                 host=self.host,
                 port=self.port,
                 timeout=10,
             )
+            self._unit_key = _unit_kwarg(self.client.read_holding_registers)
             result = await self.client.connect()
             if result:
                 _LOGGER.info("Connected to Karino Recuperator at %s:%s", self.host, self.port)
                 return True
-            else:
-                _LOGGER.error("Failed to connect to Karino Recuperator at %s:%s", self.host, self.port)
-                return False
+            _LOGGER.error("Failed to connect to Karino Recuperator at %s:%s", self.host, self.port)
+            return False
         except Exception as ex:
             _LOGGER.error("Error connecting to Karino Recuperator: %s", ex)
             return False
@@ -69,7 +93,7 @@ class KarinoModbusClient:
                 result = await self.client.read_holding_registers(
                     address=address,
                     count=1,
-                    slave=self.slave,
+                    **self._unit(),
                 )
                 if result.isError():
                     _LOGGER.error("Error reading register %s: %s", address, result)
@@ -93,7 +117,7 @@ class KarinoModbusClient:
                 result = await self.client.write_register(
                     address=address,
                     value=value,
-                    slave=self.slave,
+                    **self._unit(),
                 )
                 if result.isError():
                     _LOGGER.error("Error writing register %s with value %s: %s", address, value, result)
@@ -118,26 +142,33 @@ class KarinoModbusClient:
         return data
 
     async def write_multiple_registers(self, registers: Dict[int, int]) -> bool:
-        """Write multiple registers."""
+        """Write multiple registers.
+
+        Registers are grouped into contiguous address blocks, so
+        non-adjacent addresses are not written to the wrong place.
+        """
         async with self._lock:
             if not self.client or not self.client.connected:
                 if not await self.connect():
                     return False
 
             try:
-                # Sort registers by address for efficient writing
-                sorted_registers = sorted(registers.items())
-                addresses = [addr for addr, _ in sorted_registers]
-                values = [val for _, val in sorted_registers]
+                blocks: list[tuple[int, list[int]]] = []
+                for addr, val in sorted(registers.items()):
+                    if blocks and addr == blocks[-1][0] + len(blocks[-1][1]):
+                        blocks[-1][1].append(val)
+                    else:
+                        blocks.append((addr, [val]))
 
-                result = await self.client.write_registers(
-                    address=addresses[0],
-                    values=values,
-                    slave=self.slave,
-                )
-                if result.isError():
-                    _LOGGER.error("Error writing multiple registers: %s", result)
-                    return False
+                for start, values in blocks:
+                    result = await self.client.write_registers(
+                        address=start,
+                        values=values,
+                        **self._unit(),
+                    )
+                    if result.isError():
+                        _LOGGER.error("Error writing registers from %s: %s", start, result)
+                        return False
                 return True
             except ModbusException as ex:
                 _LOGGER.error("Modbus error writing multiple registers: %s", ex)
